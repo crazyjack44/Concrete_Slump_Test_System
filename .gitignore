@@ -1,0 +1,55 @@
+# 模型权重文件（体积大，不提交）
+resNet34.pth
+*.pth
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+*.egg
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# 数据文件（用户生成）
+data/saved_frames/*.png
+data/dataset/train/*/
+data/dataset/test/*/
+
+# 日志
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 旧版文件（PySide6桌面版，已废弃）
+main.py
+classification.py
+split_dataset.py
+concrete.py
+concete.py
+concet.py
+login.py
+login_ui.py
+phasg.py
+mingchao.py
+randomw.py
+xxxxx.py
+gpt_answer.py
+
+# 测试图片
+*.jpg
+frame/

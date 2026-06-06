@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>混凝土坍落度预测系统</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700;900&family=JetBrains+Mono:wght@400;600&display=swap');
+
+  :root {
+    --bg-deep: #0a0e17;
+    --bg-panel: #111827;
+    --bg-card: #1a2235;
+    --bg-input: #0d1321;
+    --border: #2a3550;
+    --border-focus: #4f7cff;
+    --text-primary: #e8edf5;
+    --text-secondary: #8899b8;
+    --text-muted: #556789;
+    --accent: #4f7cff;
+    --accent-glow: rgba(79, 124, 255, 0.25);
+    --success: #22c55e;
+    --success-bg: rgba(34, 197, 94, 0.12);
+    --warning: #f59e0b;
+    --warning-bg: rgba(245, 158, 11, 0.12);
+    --danger: #ef4444;
+    --danger-bg: rgba(239, 68, 68, 0.12);
+    --info: #06b6d4;
+    --radius: 10px;
+    --radius-sm: 6px;
+    --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Noto Sans SC', sans-serif;
+    background: var(--bg-deep);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* 顶部导航 */
+  .top-bar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .top-bar h1 {
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    background: linear-gradient(135deg, #4f7cff, #06b6d4);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .top-bar .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    display: inline-block; margin-right: 8px;
+  }
+  .status-dot.online { background: var(--success); box-shadow: 0 0 8px var(--success); }
+  .status-dot.offline { background: var(--text-muted); }
+  .top-bar .status-text { font-size: 13px; color: var(--text-secondary); }
+
+  /* 主布局 */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 380px;
+    gap: 20px;
+    padding: 20px 24px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+
+  /* 面板 */
+  .panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .panel-header .icon { font-size: 16px; }
+  .panel-body { padding: 20px; }
+
+  /* 视频显示区 */
+  .video-container {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: var(--bg-input);
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .video-container img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+  }
+  .video-container .placeholder {
+    color: var(--text-muted);
+    font-size: 14px;
+    text-align: center;
+  }
+  .video-container .placeholder .icon { font-size: 48px; margin-bottom: 12px; display: block; }
+  .video-label {
+    position: absolute;
+    top: 10px; left: 10px;
+    background: rgba(0,0,0,0.7);
+    color: var(--accent);
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+  }
+  .video-label.recording::after {
+    content: '';
+    display: inline-block;
+    width: 6px; height: 6px;
+    background: var(--danger);
+    border-radius: 50%;
+    margin-left: 6px;
+    animation: blink 1s infinite;
+  }
+  @keyframes blink { 50% { opacity: 0.3; } }
+
+  /* 按钮 */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+  .btn:hover { border-color: var(--accent); background: var(--accent-glow); }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .btn.primary:hover { background: #3b6bef; }
+  .btn.success { background: var(--success); border-color: var(--success); color: #fff; }
+  .btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+  .btn.warning { background: var(--warning); border-color: var(--warning); color: #000; }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+
+  .btn-group { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* 表单 */
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 5px;
+    font-weight: 500;
+  }
+  .form-input {
+    width: 100%;
+    padding: 8px 12px;
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-primary);
+    font-size: 13px;
+    font-family: inherit;
+    transition: border-color 0.2s;
+  }
+  .form-input:focus { outline: none; border-color: var(--border-focus); }
+  select.form-input { cursor: pointer; }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* 单选按钮组 */
+  .radio-group {
+    display: flex;
+    gap: 4px;
+    background: var(--bg-input);
+    border-radius: var(--radius-sm);
+    padding: 3px;
+    border: 1px solid var(--border);
+  }
+  .radio-group label {
+    flex: 1;
+    text-align: center;
+    padding: 6px 10px;
+    font-size: 12px;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+    color: var(--text-secondary);
+    font-weight: 500;
+    margin-bottom: 0;
+  }
+  .radio-group input { display: none; }
+  .radio-group input:checked + label {
+    background: var(--accent);
+    color: #fff;
+  }
+
+  /* 预测结果卡片 */
+  .result-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 20px;
+    text-align: center;
+    margin-top: 16px;
+  }
+  .result-card .result-class {
+    font-size: 36px;
+    font-weight: 900;
+    margin: 8px 0;
+    letter-spacing: 2px;
+  }
+  .result-class.suitable { color: var(--success); text-shadow: 0 0 30px var(--success-bg); }
+  .result-class.dry { color: var(--warning); text-shadow: 0 0 30px var(--warning-bg); }
+  .result-class.wet { color: var(--info); text-shadow: 0 0 30px rgba(6,182,212,0.3); }
+  .result-card .result-conf {
+    font-size: 14px;
+    color: var(--text-secondary);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .result-card .result-time {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* 训练进度 */
+  .train-progress {
+    margin-top: 16px;
+  }
+  .progress-bar-wrap {
+    background: var(--bg-input);
+    border-radius: 20px;
+    height: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--info));
+    border-radius: 20px;
+    transition: width 0.5s ease;
+    width: 0%;
+  }
+  .progress-text {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-top: 6px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* 日志区 */
+  .log-area {
+    background: var(--bg-input);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    height: 200px;
+    overflow-y: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--text-secondary);
+  }
+  .log-area .log-item { padding: 2px 0; }
+  .log-area .log-item .time { color: var(--text-muted); margin-right: 8px; }
+  .log-area .log-item.info { color: var(--info); }
+  .log-area .log-item.success { color: var(--success); }
+  .log-area .log-item.error { color: var(--danger); }
+  .log-area .log-item.warning { color: var(--warning); }
+
+  /* 统计数字 */
+  .stat-row {
+    display: flex;
+    gap: 12px;
+    margin-top: 12px;
+  }
+  .stat-item {
+    flex: 1;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+    text-align: center;
+  }
+  .stat-item .stat-value {
+    font-size: 28px;
+    font-weight: 900;
+    font-family: 'JetBrains Mono', monospace;
+    color: var(--accent);
+  }
+  .stat-item .stat-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 4px;
+  }
+
+  /* Toast */
+  .toast-container {
+    position: fixed;
+    top: 80px;
+    right: 24px;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .toast {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px 20px;
+    min-width: 280px;
+    box-shadow: var(--shadow);
+    animation: slideIn 0.3s ease;
+  }
+  .toast.success { border-left: 3px solid var(--success); }
+  .toast.error { border-left: 3px solid var(--danger); }
+  .toast.warning { border-left: 3px solid var(--warning); }
+  .toast .toast-title { font-size: 13px; font-weight: 600; }
+  .toast .toast-msg { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: translateX(0); } }
+
+  /* 底部日志面板 */
+  .bottom-panel {
+    grid-column: 1 / -1;
+  }
+
+  /* 响应式 */
+  @media (max-width: 1200px) {
+    .main-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .bottom-panel { grid-column: 1 / -1; }
+  }
+  @media (max-width: 800px) {
+    .main-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* 滚动条 */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="top-bar">
+  <h1>CONCRETE SLUMP PREDICTION</h1>
+  <div>
+    <span class="status-dot offline" id="cameraStatusDot"></span>
+    <span class="status-text" id="cameraStatusText">摄像头未连接</span>
+  </div>
+</div>
+
+<div class="main-grid">
+
+  <!-- 左：摄像头视角 -->
+  <div class="panel">
+    <div class="panel-header"><span class="icon">📷</span> 摄像机视角</div>
+    <div class="panel-body">
+      <div class="video-container" id="cameraView">
+        <div class="placeholder" id="cameraPlaceholder">
+          <span class="icon">🎥</span>
+          点击"打开摄像头"开始
+        </div>
+        <img id="cameraImage" style="display:none;" alt="camera">
+        <div class="video-label recording" id="cameraLabel" style="display:none;">LIVE</div>
+      </div>
+      <div style="margin-top: 14px;">
+        <div class="form-group">
+          <label>相机类型</label>
+          <div class="radio-group">
+            <input type="radio" name="camType" id="camLocal" value="local" checked>
+            <label for="camLocal">本地相机</label>
+            <input type="radio" name="camType" id="camRtsp" value="rtsp">
+            <label for="camRtsp">海康相机</label>
+          </div>
+        </div>
+        <div id="rtspConfig" style="display:none;">
+          <div class="form-row">
+            <div class="form-group">
+              <label>用户名</label>
+              <input class="form-input" id="rtspUser" value="admin" />
+            </div>
+            <div class="form-group">
+              <label>密码</label>
+              <input class="form-input" id="rtspPass" type="password" />
+            </div>
+          </div>
+          <div class="form-group">
+            <label>IP地址</label>
+            <input class="form-input" id="rtspIP" value="192.168.1.64" />
+          </div>
+          <div style="margin-bottom:12px;">
+            <button class="btn btn-sm" onclick="configRtsp()">确认配置</button>
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn primary" id="btnOpenCam" onclick="openCamera()">打开摄像头</button>
+          <button class="btn danger" id="btnCloseCam" onclick="closeCamera()" disabled>关闭摄像头</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 中：坍落度分析 -->
+  <div class="panel">
+    <div class="panel-header"><span class="icon">🔬</span> 坍落度分析</div>
+    <div class="panel-body">
+      <div class="video-container" id="captureView">
+        <div class="placeholder" id="capturePlaceholder">
+          <span class="icon">🖼️</span>
+          截取帧后显示
+        </div>
+        <img id="captureImage" style="display:none;" alt="capture">
+      </div>
+      <div style="margin-top: 14px;">
+        <div class="btn-group" style="margin-bottom: 14px;">
+          <button class="btn" onclick="captureFrame()" id="btnCapture">截取视频帧</button>
+          <button class="btn primary" onclick="analyzeFrame()" id="btnAnalyze">开始预测</button>
+        </div>
+        <div class="result-card" id="resultCard" style="display:none;">
+          <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">预测结果</div>
+          <div class="result-class" id="resultClass">--</div>
+          <div class="result-conf">置信度: <span id="resultConf">--</span></div>
+          <div class="result-time">推理耗时: <span id="resultTime">--</span> ms</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右：参数与操作 -->
+  <div class="panel">
+    <div class="panel-header"><span class="icon">⚙️</span> 参数设置</div>
+    <div class="panel-body">
+      <div class="form-group">
+        <label>混凝土标号</label>
+        <select class="form-input" id="concreteType">
+          <option value="0">C30</option>
+          <option value="1">C20</option>
+          <option value="2">C35</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>坍落度值 (mm)</label>
+        <input class="form-input" id="slumpValue" type="number" placeholder="输入坍落度" />
+      </div>
+      <div class="form-group">
+        <label>人工标注</label>
+        <div class="radio-group">
+          <input type="radio" name="humanLabel" id="label0" value="0" checked>
+          <label for="label0">合适</label>
+          <input type="radio" name="humanLabel" id="label1" value="1">
+          <label for="label1">偏干</label>
+          <input type="radio" name="humanLabel" id="label2" value="2">
+          <label for="label2">偏稀</label>
+        </div>
+      </div>
+
+      <div style="margin-top: 16px; border-top: 1px solid var(--border); padding-top: 16px;">
+        <div style="font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; margin-bottom: 12px;">数据操作</div>
+        <div class="btn-group" style="margin-bottom: 10px;">
+          <button class="btn success" onclick="saveResult()">保存结果</button>
+          <button class="btn warning" onclick="startTraining()">训练模式</button>
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="stat-item">
+          <div class="stat-value" id="captureCount">0</div>
+          <div class="stat-label">采集次数</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-value" id="trainProgress">--</div>
+          <div class="stat-label">训练进度</div>
+        </div>
+      </div>
+
+      <div class="train-progress" id="trainProgressArea" style="display:none;">
+        <div class="progress-bar-wrap">
+          <div class="progress-bar-fill" id="trainProgressBar"></div>
+        </div>
+        <div class="progress-text" id="trainProgressText">准备中...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部：日志 -->
+  <div class="panel bottom-panel">
+    <div class="panel-header"><span class="icon">📋</span> 系统日志</div>
+    <div class="panel-body" style="padding: 12px;">
+      <div class="log-area" id="logArea"></div>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ========== 状态 ==========
+let cameraOpen = false;
+let pollTimer = null;
+let captureTimestamp = '';
+let captureFilenameTs = '';
+let lastPredLabel = '';
+
+// ========== 工具函数 ==========
+function addLog(msg, type='info') {
+  const area = document.getElementById('logArea');
+  const time = new Date().toLocaleTimeString('zh-CN', {hour12: false});
+  const div = document.createElement('div');
+  div.className = 'log-item ' + type;
+  div.innerHTML = '<span class="time">[' + time + ']</span>' + msg;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function showToast(title, msg, type='success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = 'toast ' + type;
+  toast.innerHTML = '<div class="toast-title">' + title + '</div><div class="toast-msg">' + msg + '</div>';
+  container.appendChild(toast);
+  setTimeout(() => { toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s'; setTimeout(() => toast.remove(), 300); }, 4000);
+}
+
+async function apiCall(url, method='GET', body=null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body) opts.body = JSON.stringify(body);
+  try {
+    const resp = await fetch(url, opts);
+    return await resp.json();
+  } catch (e) {
+    showToast('请求失败', e.message, 'error');
+    return null;
+  }
+}
+
+// ========== 相机控制 ==========
+document.querySelectorAll('input[name="camType"]').forEach(r => {
+  r.addEventListener('change', () => {
+    document.getElementById('rtspConfig').style.display = r.value === 'rtsp' ? 'block' : 'none';
+  });
+});
+
+async function openCamera() {
+  const type = document.querySelector('input[name="camType"]:checked').value;
+  const data = await apiCall('/api/camera/open', 'POST', { type: type, index: 0 });
+  if (data && data.success) {
+    cameraOpen = true;
+    document.getElementById('btnOpenCam').disabled = true;
+    document.getElementById('btnCloseCam').disabled = false;
+    document.getElementById('cameraStatusDot').className = 'status-dot online';
+    document.getElementById('cameraStatusText').textContent = type === 'local' ? '本地相机已连接' : '海康相机已连接';
+    document.getElementById('cameraLabel').style.display = 'block';
+    addLog('摄像头已打开 - ' + (type === 'local' ? '本地相机' : '海康相机'), 'success');
+    startPolling();
+  } else {
+    showToast('连接失败', data ? data.message : '未知错误', 'error');
+    addLog('摄像头连接失败', 'error');
+  }
+}
+
+async function closeCamera() {
+  const data = await apiCall('/api/camera/close', 'POST');
+  if (data && data.success) {
+    cameraOpen = false;
+    document.getElementById('btnOpenCam').disabled = false;
+    document.getElementById('btnCloseCam').disabled = true;
+    document.getElementById('cameraStatusDot').className = 'status-dot offline';
+    document.getElementById('cameraStatusText').textContent = '摄像头未连接';
+    document.getElementById('cameraLabel').style.display = 'none';
+    document.getElementById('cameraImage').style.display = 'none';
+    document.getElementById('cameraPlaceholder').style.display = 'block';
+    addLog('摄像头已关闭', 'info');
+    stopPolling();
+  }
+}
+
+async function configRtsp() {
+  const user = document.getElementById('rtspUser').value;
+  const pass = document.getElementById('rtspPass').value;
+  const ip = document.getElementById('rtspIP').value;
+  const data = await apiCall('/api/camera/config', 'POST', { user, password: pass, ip });
+  if (data && data.success) {
+    showToast('配置成功', 'RTSP参数已更新', 'success');
+    addLog('RTSP配置已更新: ' + ip, 'success');
+  }
+}
+
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(pollFrame, 100);
+}
+function stopPolling() {
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+
+async function pollFrame() {
+  if (!cameraOpen) return;
+  const data = await apiCall('/api/camera/frame');
+  if (data && data.success) {
+    const img = document.getElementById('cameraImage');
+    img.src = data.frame;
+    img.style.display = 'block';
+    document.getElementById('cameraPlaceholder').style.display = 'none';
+  }
+}
+
+// ========== 截取与预测 ==========
+async function captureFrame() {
+  const data = await apiCall('/api/camera/capture', 'POST');
+  if (data && data.success) {
+    const img = document.getElementById('captureImage');
+    img.src = data.frame;
+    img.style.display = 'block';
+    document.getElementById('capturePlaceholder').style.display = 'none';
+    captureTimestamp = data.timestamp;
+    captureFilenameTs = data.filename_ts;
+    addLog('视频帧已截取 - ' + data.timestamp, 'success');
+  } else {
+    showToast('截取失败', data ? data.message : '请先打开摄像头', 'error');
+  }
+}
+
+async function analyzeFrame() {
+  addLog('AI预测中...', 'info');
+  document.getElementById('btnAnalyze').disabled = true;
+  const data = await apiCall('/api/predict/analyze', 'POST');
+  document.getElementById('btnAnalyze').disabled = false;
+
+  if (data && data.success) {
+    const r = data.result;
+    lastPredLabel = r.class_id;
+    const classMap = {0: 'suitable', 1: 'dry', 2: 'wet'};
+    const nameMap = {0: '合 适', 1: '偏 干', 2: '偏 稀'};
+
+    document.getElementById('resultCard').style.display = 'block';
+    const classEl = document.getElementById('resultClass');
+    classEl.textContent = nameMap[r.class_id] || r.class_name;
+    classEl.className = 'result-class ' + (classMap[r.class_id] || '');
+    document.getElementById('resultConf').textContent = (r.confidence * 100).toFixed(1) + '%';
+    document.getElementById('resultTime').textContent = r.inference_time_ms;
+
+    addLog('预测完成: ' + r.class_name + ' (置信度: ' + (r.confidence * 100).toFixed(1) + '%, 耗时: ' + r.inference_time_ms + 'ms)', 'success');
+  } else {
+    showToast('预测失败', data ? data.message : '请先截取帧', 'error');
+    addLog('预测失败', 'error');
+  }
+}
+
+// ========== 保存与训练 ==========
+async function saveResult() {
+  const concreteType = document.getElementById('concreteType').value;
+  const slump = document.getElementById('slumpValue').value;
+  const humanLabel = document.querySelector('input[name="humanLabel"]:checked').value;
+
+  if (!slump) {
+    showToast('提示', '请输入坍落度值', 'warning');
+    return;
+  }
+
+  const data = await apiCall('/api/predict/save', 'POST', {
+    concrete_type: concreteType,
+    slump: slump,
+    human_label: humanLabel,
+    pred_label: lastPredLabel,
+    timestamp: captureFilenameTs || new Date().toISOString().replace(/[-:T]/g,'').slice(0,14)
+  });
+
+  if (data && data.success) {
+    document.getElementById('captureCount').textContent = data.capture_count;
+    showToast('保存成功', data.filename, 'success');
+    addLog('数据已保存: ' + data.filename, 'success');
+  } else {
+    showToast('保存失败', data ? data.message : '未知错误', 'error');
+  }
+}
+
+let trainPollTimer = null;
+async function startTraining() {
+  const data = await apiCall('/api/train/start', 'POST', { epochs: 10, lr: 0.001 });
+  if (data && data.success) {
+    document.getElementById('trainProgressArea').style.display = 'block';
+    addLog('训练已启动...', 'warning');
+    showToast('训练启动', '模型开始微调训练', 'warning');
+
+    trainPollTimer = setInterval(async () => {
+      const s = await apiCall('/api/train/status');
+      if (s) {
+        document.getElementById('trainProgressBar').style.width = (s.progress || 0) + '%';
+        document.getElementById('trainProgressText').textContent = s.message || '...';
+        document.getElementById('trainProgress').textContent = (s.progress || 0) + '%';
+
+        if (s.status === 'completed' || s.status === 'error') {
+          clearInterval(trainPollTimer);
+          if (s.status === 'completed') {
+            showToast('训练完成', s.message, 'success');
+            addLog('训练完成! Acc: ' + (s.result ? s.result.final_acc : '--'), 'success');
+          } else {
+            showToast('训练失败', s.message, 'error');
+            addLog('训练失败: ' + s.message, 'error');
+          }
+        }
+      }
+    }, 1500);
+  } else {
+    showToast('启动失败', data ? data.message : '未知错误', 'error');
+  }
+}
+
+// ========== 初始化 ==========
+addLog('系统已就绪，等待操作...', 'info');
+
+// 更新采集计数
+(async () => {
+  const d = await apiCall('/api/predict/count');
+  if (d) document.getElementById('captureCount').textContent = d.count || 0;
+})();
+</script>
+
+</body>
+</html>
